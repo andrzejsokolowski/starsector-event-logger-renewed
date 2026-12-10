@@ -5,7 +5,7 @@
 	"modVersion": {
 		"major":1,
 		"minor":0,
-		"patch":1
+		"patch":2
 	},
 	"starsectorVersion":"0.98.5a-RC10",
 	"directDownloadURL":"https://github.com/andrzejsokolowski/starsector-event-logger-renewed/releases/latest/download/EventLoggerRenewed.zip"

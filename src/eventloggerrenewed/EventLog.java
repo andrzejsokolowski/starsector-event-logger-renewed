@@ -10,8 +10,8 @@ import com.fs.starfarer.api.Global;
 /**
  * The log of the current campaign, oldest first.
  *
- * Kept in the sector's persistent data as a plain list of strings, so it is saved with the game and the
- * save still loads after this mod is removed.
+ * Kept in the sector's persistent data as a plain list of entries, each a plain list of strings (see
+ * {@link LogEntry#encode()}), so it is saved with the game and the save still loads after this mod is removed.
  */
 final class EventLog {
 
@@ -33,21 +33,21 @@ final class EventLog {
         Map<String, Object> data = Global.getSector().getPersistentData();
         Object saved = data.get(KEY);
         if (!(saved instanceof ArrayList)) {
-            saved = new ArrayList<String>();
+            saved = new ArrayList<Object>();
             data.put(KEY, saved);
         }
         stored = (List<Object>) saved;
-        List<Object> kept = new ArrayList<>();
+        // Every record is stored again from its decoded entry, so the save only ever holds what encode() wrote:
+        // anything unknown, or from an older version, is dropped instead of being saved again.
+        List<Object> fresh = new ArrayList<>();
         for (Object record : stored) {
             LogEntry entry = LogEntry.decode(record);
             if (entry == null) continue;
             entries.add(entry);
-            kept.add(record);
+            fresh.add(entry.encode());
         }
-        if (kept.size() != stored.size()) {
-            stored.clear();
-            stored.addAll(kept);
-        }
+        stored.clear();
+        stored.addAll(fresh);
         trim();
     }
 

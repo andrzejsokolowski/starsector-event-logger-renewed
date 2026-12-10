@@ -11,13 +11,19 @@ import com.fs.starfarer.api.campaign.comm.IntelInfoPlugin;
 /**
  * One fleet log message as it was shown: the date, the icon, the title line and the lines below it.
  *
- * Saved as one plain string, so the save never holds a class of this mod and stays loadable after the
- * mod is removed. The intel the message came from is kept for this session only, to open it on click.
+ * Saved as a plain list of strings (date, icon, title, title colour in hex, then one string per line), so the
+ * save never holds a class of this mod and stays loadable after the mod is removed. The intel the message
+ * came from is kept for this session only, to open it on click.
+ *
+ * The game saves to XML, and XML 1.0 refuses most control characters (U+0000 to U+001F except tab, line feed
+ * and carriage return), lone surrogates, U+FFFE and U+FFFF. The game writes them without complaint and then
+ * cannot read the save back. Every string is cleaned of them before it is stored. 1.0.0 and 1.0.1 used
+ * U+001E and U+001F as separators and broke every save that held an entry.
  */
 final class LogEntry {
 
-    private static final char FIELD = '\u001E';
-    private static final char LINE = '\u001F';
+    /** Date, icon, title and colour come first in a saved entry; the lines follow. */
+    private static final int FIXED_FIELDS = 4;
 
     final String date;
     final String icon;
@@ -50,36 +56,59 @@ final class LogEntry {
         return new Color(titleRgb, true);
     }
 
-    String encode() {
-        StringBuilder sb = new StringBuilder();
-        sb.append(date).append(FIELD).append(icon).append(FIELD).append(title).append(FIELD)
-                .append(Integer.toHexString(titleRgb)).append(FIELD);
-        for (int i = 0; i < lines.size(); i++) {
-            if (i > 0) sb.append(LINE);
-            sb.append(lines.get(i));
-        }
-        return sb.toString();
+    /** The saved form: a new ArrayList of strings, every one safe for the save file. */
+    ArrayList<String> encode() {
+        ArrayList<String> fields = new ArrayList<>(FIXED_FIELDS + lines.size());
+        fields.add(date);
+        fields.add(icon);
+        fields.add(title);
+        fields.add(Integer.toHexString(titleRgb));
+        fields.addAll(lines);
+        return fields;
     }
 
-    /** The entry a saved string holds, or null if the string is not one of ours. */
+    /**
+     * The entry a saved record holds, or null if the record is not one of ours. A string (the 1.0.0 and 1.0.1
+     * form) is refused: no save that holds one could be loaded, so it can only be left over from a repaired save.
+     */
     static LogEntry decode(Object saved) {
-        if (!(saved instanceof String)) return null;
-        String[] parts = ((String) saved).split(String.valueOf(FIELD), -1);
-        if (parts.length != 5) return null;
+        if (!(saved instanceof List)) return null;
+        List<?> fields = (List<?>) saved;
+        if (fields.size() < FIXED_FIELDS) return null;
+        for (Object field : fields) {
+            if (!(field instanceof String)) return null;
+        }
         int rgb;
         try {
-            rgb = (int) Long.parseLong(parts[3], 16);
+            rgb = (int) Long.parseLong((String) fields.get(3), 16);
         } catch (NumberFormatException e) {
             rgb = 0xFFFFFFFF;
         }
         List<String> lines = new ArrayList<>();
-        if (!parts[4].isEmpty()) Collections.addAll(lines, parts[4].split(String.valueOf(LINE), -1));
-        return new LogEntry(parts[0], parts[1], parts[2], rgb, lines, null);
+        for (int i = FIXED_FIELDS; i < fields.size(); i++) lines.add((String) fields.get(i));
+        return new LogEntry((String) fields.get(0), (String) fields.get(1), (String) fields.get(2), rgb, lines, null);
     }
 
-    /** Drops the two separator characters, so a strange message can never break a saved entry. */
-    private static String clean(String s) {
+    /**
+     * The text with every character XML refuses turned into a space, line breaks as plain line feeds (the XML
+     * reader would turn a carriage return into one anyway), trimmed.
+     */
+    static String clean(String s) {
         if (s == null) return "";
-        return s.replace(FIELD, ' ').replace(LINE, ' ').trim();
+        StringBuilder sb = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (Character.isHighSurrogate(c) && i + 1 < s.length() && Character.isLowSurrogate(s.charAt(i + 1))) {
+                sb.append(c).append(s.charAt(++i));
+            } else if (c == '\r') {
+                boolean crlf = i + 1 < s.length() && s.charAt(i + 1) == '\n';
+                if (!crlf) sb.append('\n');
+            } else if (c == '\t' || c == '\n' || (c >= 0x20 && c <= 0xD7FF) || (c >= 0xE000 && c <= 0xFFFD)) {
+                sb.append(c);
+            } else {
+                sb.append(' ');
+            }
+        }
+        return sb.toString().trim();
     }
 }

@@ -3,12 +3,15 @@
 These instructions apply to this repository, including when it is opened without the parent mod workspace.
 The workspace `AGENTS.md` one folder up still governs releases, packaging, Git identity and communication.
 
-## Notion
+## Venolio
 
-Tasks, history and test lists: the **Event Logger - Renewed board** in Andrzej's Notion, under
-**Starsector mods** (`collection://41b20ca7-5d20-8117-a3af-000b4563e1ae`). Ticket ids start with ELR.
-Read the board with `notion-query-data-sources` mode `view` on `view://41b20ca7-5d20-8182-bbcb-000cb20deea1`.
-ELR-1 holds Andrzej's request. Update the board during the work.
+Tasks, history and test lists: the **Event Logger - Renewed board** in the author's Venolio app
+(space Local files, page Starsector mods), database `fcc195b1-55e2-444f-be0a-28fc668b5bc6`. Ticket
+ids start with ELR. ELR-1 (ticket "Event Logger - Renewed 1.0.0: Events tab of every fleet log
+message") holds the author's request. Update the board during the work. Venolio shows no ticket
+numbers yet, so find a ticket by its title. Read the board with `query_database` on the database id
+above, and open a ticket with `fetch` or `get_page`. Notion is no longer used (since 2026-12-08).
+The Venolio tools (`mcp__venolio__*`) are deferred: load them with ToolSearch first.
 
 ## What it is
 
@@ -32,9 +35,17 @@ IntelTabData. `checkLog` runs `test/src/.../LogCheck` (saved entries round trip)
   identity; a new card is copied once from `card.getInfo()` (the card's own tooltip), label by label: first
   label = title with its colour, the rest = lines. If the text is not built yet it waits up to 30 frames, then
   falls back to the intel's title.
-- `EventLog`: an `ArrayList<String>` in sector persistent data (`event_logger_renewed_log`), one string per
-  entry, fields split by U+001E and lines by U+001F. Only Java types in the save, so removing the mod is safe.
-  Newest 2000 kept.
+- `EventLog`: an `ArrayList` in sector persistent data (`event_logger_renewed_log`), one `ArrayList<String>` per
+  entry: date, icon, title, title colour in hex, then one string per line. Only Java types in the save, so
+  removing the mod is safe. Newest 2000 kept. On load every entry is decoded and stored again, so only what
+  `encode()` wrote is ever saved; anything else is dropped.
+- The save is XML 1.0 (XStream over the JDK's StAX writer and reader, see `CampaignGameManager`). The writer
+  copies control characters (U+0000 to U+001F except tab, LF, CR), lone surrogates, U+FFFE and U+FFFF into the
+  file as they are, and the reader then refuses the whole save. Never use one as a separator, and pass every
+  logged string through `LogEntry.clean`. 1.0.0 and 1.0.1 split fields with U+001E and lines with U+001F, and
+  every save holding an entry failed to load ("An invalid XML character (Unicode: 0x1e)", ELR-1 Changes).
+- `checkLog` saves and loads the log through the game's XStream 1.4.10 and StaxDriver (the same `--add-opens`
+  as the game's vmparams), and checks that the old U+001E form still fails there.
 - `EventsTab`: when the INTEL core tab is open (docked: the encounter dialog's core, as
   `CampaignState.getCurrentCoreTab` decides), finds the intel tab panel (`getCurrentTab`, has `getEventsPanel`),
   adds a button holder right of the last child in the tab button row and the `EventsPanel` page below it.

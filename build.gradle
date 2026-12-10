@@ -75,12 +75,16 @@ tasks.register('checkNoForbiddenApis') {
 
 tasks.named('jar') { dependsOn tasks.named('checkNoForbiddenApis') }
 
-/** Saved log entries survive the round trip. */
+/** Saved log entries survive the round trip, including the game's own XML save and load. */
 tasks.register('checkLog', JavaExec) {
     dependsOn tasks.named('selftestClasses')
     classpath = sourceSets.selftest.runtimeClasspath
     mainClass = 'eventloggerrenewed.LogCheck'
     executable = "${starsectorPath}/jre/bin/java.exe"
+    // The game's XStream 1.4.10 needs these on Java 17; the game's vmparams open the same packages.
+    jvmArgs '--add-opens=java.base/java.util=ALL-UNNAMED', '--add-opens=java.base/java.lang.reflect=ALL-UNNAMED',
+            '--add-opens=java.base/java.text=ALL-UNNAMED', '--add-opens=java.desktop/java.awt.font=ALL-UNNAMED',
+            '--add-opens=java.desktop/java.awt=ALL-UNNAMED'
 }
 
 /** mod_info.json, the .version file and the Version Checker registration must agree. */

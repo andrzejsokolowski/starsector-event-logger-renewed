@@ -1,3 +1,8 @@
+Version 1.0.2 (2026-12-10)
+- Fixed: a save made after the first logged message would not load ("An invalid XML character (Unicode: 0x1e)"). The log is now saved in a form the game can always read back.
+- Fixed: text with characters a save file cannot hold is cleaned before it is saved.
+- Saves already broken by 1.0.0 or 1.0.1 still do not load with this version.
+
 Version 1.0.1 (2026-12-10)
 - Now lists Starsector 0.98.5a-RC10 as its game version.
 
