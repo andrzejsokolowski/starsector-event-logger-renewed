@@ -1,3 +1,6 @@
+Version 1.0.1 (2026-12-10)
+- Now lists Starsector 0.98.5a-RC10 as its game version.
+
 Version 1.0.0 (2026-11-17)
 - First release. Every fleet log message (the messages at the bottom left of the campaign screen) is kept on a new Events tab of the Intel screen, newest first, with its icon, date and full text.
 - Search box, a count, and a Clear button (click twice).
