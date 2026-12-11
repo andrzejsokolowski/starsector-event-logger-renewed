@@ -57,3 +57,10 @@ IntelTabData. `checkLog` runs `test/src/.../LogCheck` (saved entries round trip)
 - `Reflect`: method handles by name only. The game's UI class names change with every hotfix.
 - Show button: `IntelTabData.setSelectedTabIndex(0)`, `setSelectedIntel`, then
   `showCoreUITab(INTEL, intel)`, the same path a fleet log card click takes.
+- `EventsPanel` rows: a `TooltipMakerAPI` places every new element `belowLeft` of the one added just before it
+  (`StandardTooltipV2Expandable.addCustom`, `prev`), not at `getHeightSoFar()`. So after the Show button is
+  added and moved beside its row (`rightOfMid`), a zero-height `addSpacer` is moved back `belowLeft(row, 0)`
+  before the next row. 1.0.0 to 1.0.2 moved the button with `inTL` and nothing else, and every later row was
+  drawn under that button at the right edge (ELR-1 Changes, 2026-12-11).
+- Bulleted card lines are two labels (the bullet, then the text: `addPara` in bulleted list mode). `LogEntry`
+  joins a line that is only a bullet to the next one, also when an older entry is loaded.

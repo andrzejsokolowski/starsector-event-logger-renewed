@@ -1,3 +1,8 @@
+Version 1.0.3 (2026-12-11)
+- Fixed: on the Events tab, every message below the first one with a Show button was drawn in a thin strip at the right edge of the screen. Each message now has its own row again, with Show at its right.
+- A message's text no longer runs under its Show button.
+- Bulleted lines show the bullet and the text on one line, also for messages logged before this version.
+
 Version 1.0.2 (2026-12-10)
 - Fixed: a save made after the first logged message would not load ("An invalid XML character (Unicode: 0x1e)"). The log is now saved in a form the game can always read back.
 - Fixed: text with characters a save file cannot hold is cleaned before it is saved.

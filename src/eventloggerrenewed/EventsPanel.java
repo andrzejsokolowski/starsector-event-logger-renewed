@@ -20,6 +20,7 @@ import com.fs.starfarer.api.ui.PositionAPI;
 import com.fs.starfarer.api.ui.ScrollPanelAPI;
 import com.fs.starfarer.api.ui.TextFieldAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.ui.UIPanelAPI;
 import com.fs.starfarer.api.util.Misc;
 import com.fs.starfarer.campaign.CampaignEngine;
 import com.fs.starfarer.campaign.comms.IntelTabData;
@@ -37,6 +38,9 @@ final class EventsPanel implements CustomUIPanelPlugin {
     private static final int MAX_ROWS = 300;
     private static final float HEADER_HEIGHT = 30f;
     private static final float ICON_SIZE = 32f;
+    private static final float SHOW_WIDTH = 70f;
+    /** Space between a row's text and its Show button, and right of the button. */
+    private static final float SHOW_GAP = 10f;
     private static final String CLEAR_ID = "event_logger_renewed_clear";
     /** Seconds the Clear button waits for its second click. */
     private static final float CLEAR_CONFIRM_SECONDS = 3f;
@@ -136,22 +140,32 @@ final class EventsPanel implements CustomUIPanelPlugin {
         if (scroller != null && scroll > 0f) scroller.setYOffset(scroll);
     }
 
+    /**
+     * One row: icon, date and title, the card's lines, and a Show button at the right when the intel can be
+     * opened. The text of a row with a button stops short of it.
+     *
+     * The list places every new element below the one added just before it (StandardTooltipV2Expandable.addCustom:
+     * belowLeft(prev)). The Show button is added after its row and moved beside it, so a zero-height spacer is
+     * put back under the row: the next row is then placed under the row, not under the button. Without it every
+     * row after the first Show button was drawn under that button, at the right edge (1.0.0 to 1.0.2).
+     */
     private void addRow(TooltipMakerAPI list, LogEntry e, float listWidth) {
-        float rowTop = list.getHeightSoFar();
         boolean openable = canOpen(e.intel);
+        float rowWidth = openable ? listWidth - SHOW_WIDTH - 2f * SHOW_GAP : listWidth;
 
-        TooltipMakerAPI text = list.beginImageWithText(icon(e.icon), ICON_SIZE);
+        TooltipMakerAPI text = list.beginImageWithText(icon(e.icon), ICON_SIZE, rowWidth, true);
         String date = "[" + e.date + "]";
         LabelAPI title = text.addPara(date + "  " + e.title, e.titleColor(), 0f);
         title.setHighlight(date);
         title.setHighlightColor(Misc.getGrayColor());
         for (String line : e.lines) text.addPara(line, Misc.getGrayColor(), 2f);
-        list.addImageWithText(8f);
+        UIPanelAPI row = list.addImageWithText(8f);
 
         if (openable) {
             float after = list.getHeightSoFar();
-            ButtonAPI show = list.addButton("Show", e, 70f, 20f, 0f);
-            show.getPosition().inTL(listWidth - 80f, rowTop + 8f);
+            ButtonAPI show = list.addButton("Show", e, SHOW_WIDTH, 20f, 0f);
+            show.getPosition().rightOfMid(row, SHOW_GAP);
+            list.addSpacer(0f).getPosition().belowLeft(row, 0f);
             list.setHeightSoFar(after);
         }
     }

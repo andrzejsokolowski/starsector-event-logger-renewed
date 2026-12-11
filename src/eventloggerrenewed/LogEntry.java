@@ -41,10 +41,20 @@ final class LogEntry {
         this.title = clean(title);
         this.titleRgb = titleRgb;
         List<String> kept = new ArrayList<>();
+        String bullet = null;
         for (String line : lines) {
             String c = clean(line);
-            if (!c.isEmpty()) kept.add(c);
+            if (c.isEmpty()) continue;
+            if (bullet != null) {
+                c = bullet + " " + c;
+                bullet = null;
+            } else if (isBullet(c)) {
+                bullet = c;
+                continue;
+            }
+            kept.add(c);
         }
+        if (bullet != null) kept.add(bullet);
         this.lines = Collections.unmodifiableList(kept);
         this.intel = intel;
         StringBuilder sb = new StringBuilder(this.date).append(' ').append(this.title);
@@ -87,6 +97,19 @@ final class LogEntry {
         List<String> lines = new ArrayList<>();
         for (int i = FIXED_FIELDS; i < fields.size(); i++) lines.add((String) fields.get(i));
         return new LogEntry((String) fields.get(0), (String) fields.get(1), (String) fields.get(2), rgb, lines, null);
+    }
+
+    /**
+     * A bulleted line of a card is two labels: the bullet ("    - " for most intel) and then its text. A line
+     * that is only a bullet is joined to the line after it, so "- Skill: ..." stays on one row. Entries logged
+     * before 1.0.3 hold them apart and are joined when the save loads.
+     */
+    static boolean isBullet(String cleaned) {
+        if (cleaned.isEmpty() || cleaned.length() > 2) return false;
+        for (int i = 0; i < cleaned.length(); i++) {
+            if (Character.isLetterOrDigit(cleaned.charAt(i))) return false;
+        }
+        return true;
     }
 
     /**

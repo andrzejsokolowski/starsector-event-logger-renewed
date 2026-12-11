@@ -37,6 +37,21 @@ public final class LogCheck {
         check(back.searchText.contains("persean league"), "search text");
         check(e.encode().getClass() == ArrayList.class, "saved as a plain java.util.ArrayList");
 
+        // A bulleted card line is two labels, the bullet and its text: they are joined into one line. Entries saved
+        // before 1.0.3 hold them apart, and decoding joins them too.
+        List<String> bulleted = Arrays.asList("    - ", "Skill: Energy Weapon Mastery", "    - ", "", "Personality: reckless",
+                "+", "x", "-");
+        LogEntry officer = new LogEntry("May 1, c206", "", "Officer Promotion Candidate", -1, bulleted, null);
+        List<String> joined = Arrays.asList("- Skill: Energy Weapon Mastery", "- Personality: reckless", "+ x", "-");
+        check(officer.lines.equals(joined), "bullets joined to their text " + officer.lines);
+        ArrayList<String> oldBullets = new ArrayList<>(Arrays.asList("May 1, c206", "", "Officer Promotion Candidate",
+                "ffffffff", "-", "Skill: Energy Weapon Mastery", "-", "Personality: reckless"));
+        LogEntry reloaded = LogEntry.decode(oldBullets);
+        check(reloaded != null && reloaded.lines.equals(joined.subList(0, 2)), "bullets of an older entry joined on load");
+        check(LogEntry.decode(officer.encode()).lines.equals(joined), "joined bullets unchanged by a second load");
+        check(!LogEntry.isBullet("ok") && !LogEntry.isBullet("1") && !LogEntry.isBullet("- a") && LogEntry.isBullet("•"),
+                "what counts as a bullet");
+
         LogEntry bare = LogEntry.decode(new LogEntry("Jan 1, c206", "", "Monthly income: 13,435", -1,
                 Collections.emptyList(), null).encode());
         check(bare != null && bare.lines.isEmpty() && bare.icon.isEmpty(), "entry without lines or icon");
