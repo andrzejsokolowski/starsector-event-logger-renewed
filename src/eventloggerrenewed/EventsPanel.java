@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.campaign.BaseCustomUIPanelPlugin;
 import com.fs.starfarer.api.campaign.CoreUITabId;
 import com.fs.starfarer.api.campaign.CustomUIPanelPlugin;
 import com.fs.starfarer.api.campaign.comm.IntelInfoPlugin;
@@ -52,6 +53,8 @@ final class EventsPanel implements CustomUIPanelPlugin {
     private LabelAPI countLabel;
     private ButtonAPI clearButton;
     private TextFieldAPI search;
+    /** Holds the list and its scroller, and goes away with both when the list is built again. */
+    private CustomPanelAPI listBox;
     private TooltipMakerAPI list;
 
     private int builtVersion = -1;
@@ -96,12 +99,17 @@ final class EventsPanel implements CustomUIPanelPlugin {
         }
     }
 
+    /**
+     * Builds the list again in a new panel of its own. The game puts a scrolling list inside a scroller and
+     * adds that to the panel, so removing the list itself removes nothing: up to 1.0.3 every rebuild (search,
+     * Clear, a new message) was drawn over the old list. Removing the panel around them takes both away.
+     */
     private void rebuild(String query) {
         float scroll = 0f;
         if (list != null) {
             ScrollPanelAPI scroller = list.getExternalScroller();
             if (scroller != null && query.equals(builtQuery)) scroll = scroller.getYOffset();
-            panel.removeComponent(list);
+            panel.removeComponent(listBox);
         }
         builtVersion = EventLog.version();
         builtQuery = query;
@@ -124,7 +132,8 @@ final class EventsPanel implements CustomUIPanelPlugin {
 
         float listWidth = width - 20f;
         float listHeight = height - HEADER_HEIGHT - 10f;
-        list = panel.createUIElement(listWidth, listHeight, true);
+        listBox = panel.createCustomPanel(listWidth, listHeight, new ListButtons());
+        list = listBox.createUIElement(listWidth, listHeight, true);
         if (shown.isEmpty()) {
             list.addPara(all.isEmpty() ? "Nothing yet. Messages from the fleet log show up here."
                     : "No event matches the search.", Misc.getGrayColor(), 10f);
@@ -134,8 +143,11 @@ final class EventsPanel implements CustomUIPanelPlugin {
             list.addPara("Showing the newest " + MAX_ROWS + ". Search to find older ones.",
                     Misc.getGrayColor(), 10f);
         }
-        panel.addUIElement(list).inTL(10f, HEADER_HEIGHT + 6f);
+        listBox.addUIElement(list).inTL(0f, 0f);
+        panel.addComponent(listBox).inTL(10f, HEADER_HEIGHT + 6f);
 
+        // Kept only as far as the new list goes: after Clear the old place would be past its end, off screen.
+        scroll = Math.min(scroll, list.getHeightSoFar() - listHeight);
         ScrollPanelAPI scroller = list.getExternalScroller();
         if (scroller != null && scroll > 0f) scroller.setYOffset(scroll);
     }
@@ -231,6 +243,14 @@ final class EventsPanel implements CustomUIPanelPlugin {
                 clearArmed = 0f;
                 clearButton.setText("Clear");
             }
+        }
+    }
+
+    /** The list's own panel gets the clicks on its Show buttons: hand them on. */
+    private final class ListButtons extends BaseCustomUIPanelPlugin {
+        @Override
+        public void buttonPressed(Object buttonId) {
+            EventsPanel.this.buttonPressed(buttonId);
         }
     }
 

@@ -1,3 +1,7 @@
+Version 1.0.4 (2027-01-01)
+- Fixed: on the Events tab, Search drew the matching messages over the old list, so rows overlapped. The list now shows only the matches.
+- Fixed: the same overlap after Clear, and when a new message came in while the tab was open.
+
 Version 1.0.3 (2026-12-11)
 - Fixed: on the Events tab, every message below the first one with a Show button was drawn in a thin strip at the right edge of the screen. Each message now has its own row again, with Show at its right.
 - A message's text no longer runs under its Show button.

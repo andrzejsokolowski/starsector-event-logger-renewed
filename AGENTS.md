@@ -62,5 +62,9 @@ IntelTabData. `checkLog` runs `test/src/.../LogCheck` (saved entries round trip)
   added and moved beside its row (`rightOfMid`), a zero-height `addSpacer` is moved back `belowLeft(row, 0)`
   before the next row. 1.0.0 to 1.0.2 moved the button with `inTL` and nothing else, and every later row was
   drawn under that button at the right edge (ELR-1 Changes, 2026-12-11).
+- Each build of the list gets its own panel (`listBox`), and that panel is what gets removed. A scrolling
+  `TooltipMakerAPI` sits inside a scroller, and the scroller is what `addUIElement` adds to the panel, so
+  `removeComponent(list)` removes nothing. Up to 1.0.3 every search, Clear and new message drew the new list over
+  the old one. The list's panel has its own plugin that hands the Show clicks on.
 - Bulleted card lines are two labels (the bullet, then the text: `addPara` in bulleted list mode). `LogEntry`
   joins a line that is only a bullet to the next one, also when an older entry is loaded.
